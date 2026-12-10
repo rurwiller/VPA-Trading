@@ -1,29 +1,33 @@
-# Reading big one-bar OSC swings on TSLA
+# Reading Willard 3.1 big-spread oscillator candles on TSLA
 
-The study is `scripts/osc_spread_study.py`. The data is TSLA regular-session bars from 2025-12-10 to 2026-12-10: 6,551 fifteen-minute bars and 19,652 five-minute bars. The Willard oscillator is set to Medium. The interactive trainer is in `reports/osc_trainer/`.
+- **Study:** `scripts/osc_spread_study.py`. The candles are ported in `vpa_trading/willard_osc.py:osc_candles`, which mirrors `f_osc_candle` in the Pine script.
+- **Data:** TSLA regular-session bars from 2025-12-10 to 2026-12-10: 6,551 fifteen-minute and 19,652 five-minute.
+- **Trainer:** `reports/osc_trainer/`.
 
 **Definitions**
-- **Big swing:** the oscillator changes by 30 points or more from one bar to the next, out of a 0–100 scale. About 14% of bars qualify.
-- **Diverging bar:** the oscillator drops while the candle closes green, or jumps while the candle closes red.
-- **Baseline:** every other candle of the same colour that had no big oscillator move.
+- **Oscillator candle:** opens at the previous oscillator value. Relative volume (against a 20-bar average) scales both parts:
+  - Body: ×0.74 when volume is below 0.75× average, ×1.26 when above 1.25×.
+  - Wicks: ×1.26 for low volume and ×0.74 for high.
+- **Big spread:** the indicator's own 🕯 rule, a wick-to-wick size of at least 2.5× the average of the previous 20 candles. That's 8.6% of 15m candles and 7.5% of 5m candles.
+- **Baseline:** every other price candle of the same colour that had no big spread.
 
-**15-minute results**
+## 15-minute results
 
-| Bar type | n | Avg next 1h | Baseline | t | Called direction | Avg next 30m | t |
+"OSC's way" means price fell after a red oscillator candle or rose after a green one.
+
+| OSC candle / price candle | n | Avg next 30m | t | Avg next 1h | Baseline | t | OSC's way |
 |---|---|---|---|---|---|---|---|
-| OSC drops, red candle | 407 | −0.059% | 0.000% | −1.4 | 52.1% | −0.022% | −0.8 |
-| OSC drops, green candle (diverges) | 68 | −0.052% | +0.023% | −0.7 | 53.3% | +0.043% | 0.3 |
-| OSC jumps, green candle | 381 | −0.062% | +0.023% | −1.8 | 46.0% | −0.089% | **−3.2** |
-| OSC jumps, red candle (diverges) | 59 | 0.000% | 0.000% | 0.0 | 44.7% | −0.031% | −0.4 |
+| Red / red (agree) | 225 | −0.040% | −1.1 | −0.118% | 0.000% | −2.1 | 60.3% |
+| Red / green (disagree) | 50 | +0.160% | 1.8 | +0.226% | +0.023% | 1.8 | 29.3% |
+| Green / green (agree) | 225 | −0.115% | −3.0 | −0.091% | +0.023% | −1.9 | 44.7% |
+| Green / red (disagree) | 62 | −0.106% | −1.5 | −0.102% | 0.000% | −0.9 | 49.0% |
 
-24 variants were tried, so a result needs a t of about 3.1 to count.
-- Nothing predicts direction.
-- The only borderline result: a big jump on a green 15-minute candle tends to fade slightly. It leans the same way in both halves of the year, and its size, −0.09%, is below trading costs.
-- On the 5-minute chart, no result passes the t threshold.
+48 variants were tried, so a result needs a t of about 3.3 to count. **No result reaches it.** Read the rows below as leans, not signals.
 
-**Why divergences happen**
-- On 15-minute bars, 97% of "OSC drops, green candle" cases come right after a bar that closed lower, and 90% of "OSC jumps, red candle" cases come right after a bar that closed higher. On 5-minute bars the figures are 91% and 96%.
-- The diverging candle has a small body: a median of 0.16 ATR, against 0.33–0.38 for all bars.
-- In short, the smoothed oscillator lags by about a bar. A one-bar divergence is the oscillator catching up with the previous candle during a pause. It is not hidden selling or buying.
+- **Disagree, red OSC on a green price candle:** price won. TSLA rose 71% of the time. In 82% of cases the previous price bar had closed lower, and the green body was small: 0.15 ATR, against 0.33 for a typical bar. This is the oscillator lagging the previous push.
+- **Agree, red/red:** TSLA kept falling 60% of the time, and the effect shows in both halves of the year.
+- **Green/green:** these faded, −0.115% at 30 minutes. The effect comes entirely from the first half of the year (t −4.0); the second half is flat.
+- **Big red ending below 20:** this is what the 🕯 factor counts toward a Call. It kept falling 67% of the time (74 cases, −0.16% over the next hour, t −1.3). This test looks at the candle alone, without the indicator's Ready setup and alignment window.
+- **5m:** no result reaches |t| 2.
 
-**Caveat:** about half of this window falls after the research holdout start (2026-05-21). Treat this report as a description, not a strategy test.
+Caveat: about half of this window falls after the research holdout start (2026-05-21). Treat it as a description, not a strategy test.

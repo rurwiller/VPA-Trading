@@ -1,16 +1,16 @@
 <title>OSC Reading Trainer</title>
-<meta name="claude:search" content="A flashcard trainer for reading big one-bar swings in a momentum oscillator on 15-minute TSLA candle charts. Each card shows a price chart over an oscillator panel; you guess whether price went up, down or sideways over the next hour, then the chart reveals what happened. Below are the backtest statistics and plain reading rules. Like a chart-reading quiz or trading flashcards.">
+<meta name="claude:search" content="A flashcard trainer for reading big-spread oscillator candles on 15-minute TSLA candle charts. Each card shows a price chart over an oscillator panel; you guess whether price went up, down or sideways over the next hour, then the chart reveals what happened. Below are the backtest statistics and plain reading rules. Like a chart-reading quiz or trading flashcards.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday learning, with work-grade numbers
    IDEA a flashcard from a chart-reading drill: one real chart, one call, then the reveal
-   PICTURE the quiz chart: TSLA 15m candles over the oscillator panel, signal bar marked, future revealed after the guess
+   PICTURE the quiz chart: TSLA 15m candles over the Willard oscillator candles, signal bar marked, future revealed after the guess
    COLOUR ice ground, ink, hot pink for the signal; green/red candles
    TYPE Space Grotesk + Inter
    LAYOUT laptop: chart 2/3 left, guess panel right; phone: title, chart, buttons */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e4f3f8);--mute:light-dark(#4b6772,#8fb0bc);--rule:light-dark(#b9d7e1,#1d4a5a);--pink:#ff2e7e;--up:light-dark(#0f8a66,#2fc495);--dn:light-dark(#d8363b,#ff6a6a);--fut:light-dark(#9db6bf,#4f7480)}
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e4f3f8);--mute:light-dark(#4b6772,#8fb0bc);--rule:light-dark(#b9d7e1,#1d4a5a);--pink:#ff2e7e;--up:light-dark(#0f8a66,#2fc495);--dn:light-dark(#d8363b,#ff6a6a);--fut:light-dark(#9db6bf,#4f7480);--oup:light-dark(#ffffff,#0b2f3d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
@@ -55,7 +55,7 @@ td.hl{color:var(--pink);font-weight:600}
 
 <section class="band"><div class="wrap">
   <h1>Reading the OSC on TSLA</h1>
-  <p class="lede">A year of 15-minute TSLA bars (Dec 2025 to Dec 2026) says big one-bar oscillator swings, even when the candle points the other way, do not call the next hour. Drill the real cases below and see for yourself, then read the rules at the bottom.</p>
+  <p class="lede">The 🕯 big-spread candles of Willard 3.1 on a year of 15-minute TSLA charts (Dec 2025 to Dec 2026). When the oscillator candle and the price candle disagree, price was usually right. Drill 48 real cases, then read the rules below.</p>
 
   <div class="quiz">
     <div class="panel">
@@ -63,7 +63,7 @@ td.hl{color:var(--pink);font-weight:600}
       <div class="fig" id="fig"></div>
     </div>
     <div class="panel">
-      <h3 id="q">Where is TSLA one hour after the pink bar?</h3>
+      <h3 id="q">Where is TSLA one hour after the pink candle?</h3>
       <p class="small" style="margin:0">Up or down means a move of more than 0.25%; anything smaller is chop. About a third of cases are chop.</p>
       <div class="btns">
         <button id="b-up">Up</button><button id="b-chop">Chop</button><button id="b-dn">Down</button>
@@ -86,32 +86,32 @@ td.hl{color:var(--pink);font-weight:600}
 <section class="band" style="background:var(--card)"><div class="wrap">
   <h2>What the year of data says</h2>
   <div class="scroll"><table>
-    <thead><tr><th>Bar type (15m)</th><th>Times</th><th>Avg next 1h</th><th>Same candle, no big OSC move</th><th>t</th><th>Called the direction</th><th>Avg next 30m</th><th>t</th></tr></thead>
+    <thead><tr><th>Big-spread candle (15m)</th><th>Times</th><th>Avg next 1h</th><th>Same candle, no big OSC move</th><th>t</th><th>Went the OSC's way</th><th>Avg next 30m</th><th>t</th></tr></thead>
     <tbody id="tb"></tbody>
   </table></div>
-  <p class="small">"Called the direction" means price moved the way the oscillator moved (down after a drop, up after a jump). The comparison column is every other 15m candle of the same colour. With 24 variants tried, a result needs a t of about 3.1 before it counts as more than luck. Only one comes close: a big jump on a green candle has been followed by a slight fade, −0.09% over the next 30 minutes (t −3.2, leaning the same way in both halves of the year), which is far too small to trade after costs. The 5-minute chart shows the same nothing, and none of it holds as a buy or sell signal. Late May to December 2026 is the period kept back for testing the system, so treat this as a description, not a strategy test.</p>
+  <p class="small">Big spread uses the indicator's own rule: the oscillator candle measures at least 2.5 times the average of the last 20 candles, wick to wick. That's 8.6% of 15m candles, about two a day. "Went the OSC's way" means price fell after a red OSC candle or rose after a green one. The comparison column is every other 15m price candle of the same colour. With 48 variants tried across 5m and 15m, a result needs a t of about 3.3 to count as more than luck, and none gets there. The patterns are leans, not signals. The strongest one, big green OSC candles fading, came entirely from the first half of the year. Late May to December 2026 is also the period kept back for testing the system, so treat this as a description, not a strategy test.</p>
 </div></section>
 
 <section class="band"><div class="wrap">
   <h2>How to read a big OSC swing</h2>
   <div class="rules">
-    <div class="panel"><h3>1. It reacts to the last bar as much as this one</h3><p>When the OSC drops 30+ points on a green candle, the bar before it had closed lower 97% of the time. The smoothing delays it by about a bar, so a "divergence" is usually the OSC catching up with the previous candle, not a warning about the next one.</p></div>
-    <div class="panel"><h3>2. The divergence candle is small</h3><p>Those green candles had bodies of about 0.16 ATR, half a normal candle. Price is pausing and the OSC is recording the last push. Read it as "the move just stalled", not "sellers are hidden in that green bar".</p></div>
-    <div class="panel"><h3>3. Big swings are normal</h3><p>One bar in seven moves the OSC 30 points or more, and one bar in five sits below 5 or above 95. It rescales to the last 20 bars, so any decent candle snaps it from one end to the other. An extreme on its own is not news.</p></div>
-    <div class="panel"><h3>4. Don't chase a big green jump</h3><p>The only lean in the data: after the OSC jumps 30+ on a green 15m candle, TSLA gave back a little on average over the next 30 to 120 minutes. Use it as a reason not to buy that bar, not as a reason to short it.</p></div>
+    <div class="panel"><h3>1. When the candles disagree, trust price</h3><p>A big red OSC candle on a green price candle happened 50 times. TSLA then rose 0.23% on average over the next hour, and fell only 29% of the time. The mirror case (big green OSC, red price) was a coin flip. The divergence was not a hidden-selling warning.</p></div>
+    <div class="panel"><h3>2. A disagreeing candle is the OSC catching up</h3><p>82% of those big red OSC candles on green price candles came right after a price bar that closed lower, and the green candle was small (0.15 ATR, against 0.33 normally). The OSC opens at the last value and is smoothed, so it is still drawing the previous push while price pauses.</p></div>
+    <div class="panel"><h3>3. When they agree, a big red one leans on</h3><p>Big red OSC candle plus red price candle: TSLA kept falling over the next hour 60% of the time (−0.12% on average, against 0.00% for ordinary red candles), in both halves of the year. Big green plus green did not carry on; if anything it faded.</p></div>
+    <div class="panel"><h3>4. A big red into the low zone is not a Call by itself</h3><p>The 🕯 factor counts a big red candle as support for a Call. A big red OSC candle ending below 20 kept falling over the next hour 67% of the time (74 cases, −0.16%). The indicator also needs a Ready setup, which this test leaves out, but the candle alone points the other way.</p></div>
   </div>
-  <p class="small" style="margin-top:18px">What "big spread" means here: the oscillator's change from one bar to the next (an "oscillator candle"), counted as big at 30 points or more out of 100, compared with the colour of the price candle on that bar. If you meant something else, such as the gap between the OSC and its signal line or the wick size of the VPA candles, say so and I'll rerun it. Source: scripts/osc_spread_study.py in the VPA-Trading repo, 6,551 fifteen-minute and 19,652 five-minute regular-session TSLA bars.</p>
+  <p class="small" style="margin-top:18px">The oscillator candles are ported from Willard 3.1 at its defaults (Medium sensitivity, VPA effect on). Open is the last oscillator value. The body is scaled ×0.74, ×1.0 or ×1.26 for low, average or high relative volume, and the wicks the other way. Hollow candles are up, filled are down (white and black on your chart). Source: scripts/osc_spread_study.py in the VPA-Trading repo, 6,551 fifteen-minute and 19,652 five-minute regular-session TSLA bars, 2025-12-10 to 2026-12-10.</p>
 </div></section>
 
 <script>
 {
-const STATS = {"5min": {"big drop | red candle": {"n": 1223, "avg_30m": -0.017, "hit_30m": 51.6, "base_30m": 0.004, "base_hit_30m": 50.0, "t_30m": -1.2, "avg_1h": -0.009, "hit_1h": 50.2, "base_1h": 0.006, "base_hit_1h": 49.8, "t_1h": -0.7, "avg_2h": -0.031, "hit_2h": 52.7, "base_2h": 0.001, "base_hit_2h": 51.3, "t_2h": -0.8, "up_1h": 0.5, "dn_1h": 0.51}, "big drop | green candle": {"n": 183, "avg_30m": 0.037, "hit_30m": 50.3, "base_30m": -0.002, "base_hit_30m": 50.8, "t_30m": 0.8, "avg_1h": 0.018, "hit_1h": 54.7, "base_1h": 0.003, "base_hit_1h": 52.8, "t_1h": 0.2, "avg_2h": 0.024, "hit_2h": 51.1, "base_2h": 0.009, "base_hit_2h": 52.0, "t_2h": 0.1, "up_1h": 0.54, "dn_1h": 0.52}, "big jump | red candle": {"n": 175, "avg_30m": 0.008, "hit_30m": 49.1, "base_30m": 0.004, "base_hit_30m": 49.9, "t_30m": 0.1, "avg_1h": -0.111, "hit_1h": 44.1, "base_1h": 0.006, "base_hit_1h": 50.1, "t_1h": -1.6, "avg_2h": -0.097, "hit_2h": 46.1, "base_2h": 0.001, "base_hit_2h": 48.7, "t_2h": -0.8, "up_1h": 0.49, "dn_1h": 0.54}, "big jump | green candle": {"n": 1226, "avg_30m": 0.013, "hit_30m": 49.4, "base_30m": -0.002, "base_hit_30m": 49.0, "t_30m": 0.8, "avg_1h": 0.013, "hit_1h": 49.0, "base_1h": 0.003, "base_hit_1h": 47.1, "t_1h": 0.4, "avg_2h": 0.009, "hit_2h": 48.4, "base_2h": 0.009, "base_hit_2h": 48.0, "t_2h": 0.0, "up_1h": 0.52, "dn_1h": 0.5}}, "15min": {"big drop | red candle": {"n": 407, "avg_30m": -0.022, "hit_30m": 50.0, "base_30m": 0.003, "base_hit_30m": 50.0, "t_30m": -0.8, "avg_1h": -0.059, "hit_1h": 52.1, "base_1h": -0.0, "base_hit_1h": 50.5, "t_1h": -1.4, "avg_2h": -0.067, "hit_2h": 52.7, "base_2h": -0.024, "base_hit_2h": 52.0, "t_2h": -0.6, "up_1h": 0.5, "dn_1h": 0.55}, "big drop | green candle": {"n": 68, "avg_30m": 0.043, "hit_30m": 53.1, "base_30m": 0.014, "base_hit_30m": 51.6, "t_30m": 0.3, "avg_1h": -0.052, "hit_1h": 53.3, "base_1h": 0.023, "base_hit_1h": 52.3, "t_1h": -0.7, "avg_2h": 0.013, "hit_2h": 34.9, "base_2h": 0.042, "base_hit_2h": 51.5, "t_2h": -0.2, "up_1h": 0.56, "dn_1h": 0.6}, "big jump | red candle": {"n": 59, "avg_30m": -0.031, "hit_30m": 48.1, "base_30m": 0.003, "base_hit_30m": 49.9, "t_30m": -0.4, "avg_1h": 0.0, "hit_1h": 44.7, "base_1h": -0.0, "base_hit_1h": 49.4, "t_1h": 0.0, "avg_2h": -0.022, "hit_2h": 51.4, "base_2h": -0.024, "base_hit_2h": 47.9, "t_2h": 0.0, "up_1h": 0.5, "dn_1h": 0.55}, "big jump | green candle": {"n": 381, "avg_30m": -0.089, "hit_30m": 44.0, "base_30m": 0.014, "base_hit_30m": 48.4, "t_30m": -3.2, "avg_1h": -0.062, "hit_1h": 46.0, "base_1h": 0.023, "base_hit_1h": 47.6, "t_1h": -1.8, "avg_2h": -0.115, "hit_2h": 44.1, "base_2h": 0.042, "base_hit_2h": 48.5, "t_2h": -2.4, "up_1h": 0.5, "dn_1h": 0.58}}};
-const LABEL = {"big drop | red candle":"OSC drops, red candle (agrees)","big drop | green candle":"OSC drops, green candle (diverges)","big jump | green candle":"OSC jumps, green candle (agrees)","big jump | red candle":"OSC jumps, red candle (diverges)"};
+const STATS = {"5min": {"big drop | red candle": {"n": 618, "avg_30m": 0.011, "hit_30m": 48.6, "base_30m": 0.001, "base_hit_30m": 50.4, "t_30m": 0.5, "avg_1h": 0.02, "hit_1h": 49.2, "base_1h": 0.001, "base_hit_1h": 50.1, "t_1h": 0.6, "avg_2h": -0.012, "hit_2h": 51.7, "base_2h": -0.005, "base_hit_2h": 51.6, "t_2h": -0.1, "up_1h": 0.49, "dn_1h": 0.47}, "big drop | green candle": {"n": 134, "avg_30m": -0.019, "hit_30m": 54.1, "base_30m": 0.0, "base_hit_30m": 50.8, "t_30m": -0.4, "avg_1h": -0.006, "hit_1h": 60.0, "base_1h": 0.003, "base_hit_1h": 52.8, "t_1h": -0.1, "avg_2h": 0.057, "hit_2h": 52.8, "base_2h": 0.011, "base_hit_2h": 51.9, "t_2h": 0.4, "up_1h": 0.46, "dn_1h": 0.5}, "big jump | red candle": {"n": 112, "avg_30m": 0.056, "hit_30m": 56.1, "base_30m": 0.001, "base_hit_30m": 49.5, "t_30m": 1.1, "avg_1h": 0.074, "hit_1h": 56.2, "base_1h": 0.001, "base_hit_1h": 49.9, "t_1h": 0.9, "avg_2h": 0.1, "hit_2h": 55.4, "base_2h": -0.005, "base_hit_2h": 48.4, "t_2h": 0.8, "up_1h": 0.52, "dn_1h": 0.45}, "big jump | green candle": {"n": 605, "avg_30m": 0.012, "hit_30m": 49.7, "base_30m": 0.0, "base_hit_30m": 49.1, "t_30m": 0.5, "avg_1h": 0.026, "hit_1h": 52.0, "base_1h": 0.003, "base_hit_1h": 47.1, "t_1h": 0.7, "avg_2h": -0.016, "hit_2h": 47.9, "base_2h": 0.011, "base_hit_2h": 48.1, "t_2h": -0.6, "up_1h": 0.51, "dn_1h": 0.48}}, "15min": {"big drop | red candle": {"n": 225, "avg_30m": -0.04, "hit_30m": 53.4, "base_30m": 0.004, "base_hit_30m": 49.8, "t_30m": -1.1, "avg_1h": -0.118, "hit_1h": 60.3, "base_1h": 0.002, "base_hit_1h": 50.2, "t_1h": -2.1, "avg_2h": -0.158, "hit_2h": 60.4, "base_2h": -0.018, "base_hit_2h": 51.4, "t_2h": -1.7, "up_1h": 0.5, "dn_1h": 0.57}, "big drop | green candle": {"n": 50, "avg_30m": 0.16, "hit_30m": 35.6, "base_30m": 0.009, "base_hit_30m": 52.2, "t_30m": 1.8, "avg_1h": 0.226, "hit_1h": 29.3, "base_1h": 0.016, "base_hit_1h": 52.7, "t_1h": 1.8, "avg_2h": 0.346, "hit_2h": 32.4, "base_2h": 0.032, "base_hit_2h": 51.5, "t_2h": 1.8, "up_1h": 0.65, "dn_1h": 0.44}, "big jump | red candle": {"n": 62, "avg_30m": -0.106, "hit_30m": 51.7, "base_30m": 0.004, "base_hit_30m": 50.1, "t_30m": -1.5, "avg_1h": -0.102, "hit_1h": 49.0, "base_1h": 0.002, "base_hit_1h": 49.8, "t_1h": -0.9, "avg_2h": -0.187, "hit_2h": 42.9, "base_2h": -0.018, "base_hit_2h": 48.5, "t_2h": -1.0, "up_1h": 0.46, "dn_1h": 0.64}, "big jump | green candle": {"n": 225, "avg_30m": -0.115, "hit_30m": 46.1, "base_30m": 0.009, "base_hit_30m": 47.7, "t_30m": -3.0, "avg_1h": -0.091, "hit_1h": 44.7, "base_1h": 0.016, "base_hit_1h": 47.2, "t_1h": -1.9, "avg_2h": -0.167, "hit_2h": 42.1, "base_2h": 0.032, "base_hit_2h": 48.5, "t_2h": -2.4, "up_1h": 0.45, "dn_1h": 0.57}}};
+const LABEL = {"big drop | red candle":"Red OSC, red price (agree)","big drop | green candle":"Red OSC, green price (disagree)","big jump | green candle":"Green OSC, green price (agree)","big jump | red candle":"Green OSC, red price (disagree)"};
 const LESSON = {
- "big drop|green":"The bar before almost certainly closed lower: the OSC is still digesting it. Small green body = pause.",
- "big jump|red":"The bar before almost certainly closed higher: the OSC is catching up to it, not ignoring this red candle.",
- "big drop|red":"OSC and candle agree. Over the year this was a coin flip for the next hour.",
- "big jump|green":"The one lean in the data: these slightly fade over the next 30-120 min. Don't chase."};
+ "big drop|green":"The candles disagree. Over the year price won: TSLA rose after 71% of these. The OSC is mostly still drawing the previous red bar.",
+ "big jump|red":"The candles disagree. Over the year this was a coin flip; the OSC is mostly still drawing the previous green bar.",
+ "big drop|red":"Both candles agree. These leaned on: TSLA kept falling over the next hour 60% of the time.",
+ "big jump|green":"Both candles agree, but big green OSC candles did not carry on. Don't chase them."};
 const $ = id => document.getElementById(id);
 const fmt = (x, d=2) => x == null ? "–" : (x > 0 ? "+" : "") + x.toFixed(d) + "%";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -139,14 +139,13 @@ function draw() {
   [0, 0.5, 1].forEach(f => { const p = lo + (hi - lo) * f;
     s += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--rule)"/><text x="${W - R + 6}" y="${y(p) + 4}">${p.toFixed(0)}</text>`; });
   [20, 50, 80].forEach(o => s += `<line x1="${L}" x2="${W - R}" y1="${yo(o)}" y2="${yo(o)}" stroke="var(--rule)" ${o != 50 ? 'stroke-dasharray="3 3"' : ""}/><text x="${W - R + 6}" y="${yo(o) + 4}">${o}</text>`);
-  s += `<text x="${L}" y="${oy - 8}">OSC</text>`;
+  s += `<text x="${L}" y="${oy - 8}">OSC candles</text>`;
   shown.forEach((b, i) => { const fut = i > c.sig, col = fut ? "var(--fut)" : b[4] >= b[1] ? "var(--up)" : "var(--dn)";
     const top = y(Math.max(b[1], b[4])), h = Math.max(1, Math.abs(y(b[1]) - y(b[4])));
     s += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${col}"/><rect x="${x(i) - bw * 0.35}" y="${top}" width="${bw * 0.7}" height="${h}" fill="${col}"/>`; });
-  const line = (arr, off, col, w) => `<polyline fill="none" stroke="${col}" stroke-width="${w}" points="${arr.map((b, i) => x(i + off) + "," + yo(b[5])).join(" ")}"/>`;
-  s += line(c.bars.slice(0, c.sig + 1), 0, "var(--ink)", 2);
-  if (answered) s += line(c.bars.slice(c.sig), c.sig, "var(--fut)", 2);
-  s += `<circle cx="${x(c.sig)}" cy="${yo(c.bars[c.sig][5])}" r="4.5" fill="var(--pink)"/>`;
+  shown.forEach((b, i) => { const fut = i > c.sig, up = b[8] >= b[5], st = fut ? "var(--fut)" : "var(--ink)";
+    const top = yo(Math.max(b[5], b[8])), ht = Math.max(1, Math.abs(yo(b[5]) - yo(b[8])));
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${yo(b[6])}" y2="${yo(b[7])}" stroke="${st}"/><rect x="${x(i) - bw * 0.35}" y="${top}" width="${bw * 0.7}" height="${ht}" fill="${up ? "var(--oup)" : st}" stroke="${i == c.sig ? "var(--pink)" : st}" stroke-width="${i == c.sig ? 2 : 1}"/>`; });
   const step = W < 520 ? 12 : 6;
   c.bars.forEach((b, i) => { if (i % step == 0 && (answered || i <= c.sig)) s += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${esc(b[0].slice(6))}</text>`; });
   fig.innerHTML = `<svg>${s}</svg>`;
@@ -156,8 +155,8 @@ const ro = new ResizeObserver(draw); ro.observe(fig);
 function show() {
   const c = cases[order[idx]]; answered = false;
   $("res").hidden = true; ["b-up","b-chop","b-dn"].forEach(id => $(id).disabled = false);
-  const dir = c.move == "big drop" ? "dropped" : "jumped";
-  $("meta").innerHTML = `<span>Card <b>${idx + 1}</b> of ${cases.length}</span><span>TSLA 15m, <b>${esc(c.t.slice(0,10))}</b></span><span>OSC ${dir} <b>${c.osc_from} &rarr; ${c.osc_to}</b> on a <b>${esc(c.candle)}</b> candle</span>`;
+  const col = c.move == "big drop" ? "red" : "green";
+  $("meta").innerHTML = `<span>Card <b>${idx + 1}</b> of ${cases.length}</span><span>TSLA 15m, <b>${esc(c.t.slice(0,10))}</b></span><span>Big <b>${col}</b> OSC candle (<b>${c.size_x}×</b> avg, ${c.osc_from} &rarr; ${c.osc_to}) on a <b>${esc(c.candle)}</b> price candle</span>`;
   draw();
 }
 function answer(g) {
@@ -167,10 +166,9 @@ function answer(g) {
   ["b-up","b-chop","b-dn"].forEach(id => $(id).disabled = true);
   $("verdict").textContent = ok ? "Right" : "Not this time"; $("verdict").className = "verdict " + (ok ? "ok" : "bad");
   $("actual").innerHTML = `TSLA went <b>${fmt(r)}</b> in the next hour${c.ret_2h != null ? ` and <b>${fmt(c.ret_2h)}</b> in two` : ""} (${truth == "dn" ? "down" : truth}). Grey candles are what came next.`;
-  const key = c.move.replace("big ", "big ") + "|" + c.candle;
   $("lesson").textContent = LESSON[c.move + "|" + c.candle] || "";
   const v = STATS["15min"][c.move + " | " + c.candle + " candle"];
-  $("hist").textContent = v ? `All year, this bar type (${v.n} times) averaged ${fmt(v.avg_1h,3)} over the next hour and called the direction ${v.hit_1h}% of the time.` : "";
+  $("hist").textContent = v ? `All year, this bar type (${v.n} times) averaged ${fmt(v.avg_1h,3)} over the next hour and went the OSC's way ${v.hit_1h}% of the time.` : "";
   $("res").hidden = false; draw();
 }
 $("b-up").onclick = () => answer("up"); $("b-dn").onclick = () => answer("dn"); $("b-chop").onclick = () => answer("chop");

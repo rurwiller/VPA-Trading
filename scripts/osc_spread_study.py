@@ -1,7 +1,8 @@
-"""How to read big one-bar moves ("big spreads") in the Willard oscillator on TSLA.
+"""How to read big-spread oscillator candles (Willard 3.1) on TSLA.
 
-A big spread = the oscillator moves 30+ points (of 0-100) in one bar. It either agrees with the price
-candle (osc down + red candle) or disagrees with it (osc down + green candle). For each case this
+A big spread = an oscillator candle whose wick-to-wick size is >= 2.5x the average of the previous 20
+(the indicator's own Big Spread factor). It either agrees with the price candle (red osc candle + red
+price candle) or disagrees with it (red osc candle + green price candle). For each case this
 measures what TSLA did over the next 30 min, 1 hour and 2 hours, against the same kind of price candle
 without a big oscillator move (so the numbers show what the oscillator adds, not just the candle).
 
@@ -17,12 +18,12 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from vpa_trading.willard_osc import willard_osc  # noqa: E402
+from vpa_trading.willard_osc import osc_candles, willard_osc  # noqa: E402
 
 SRC = Path("data/alpaca/TSLA-5m-rth.csv.gz")
 OUT = Path("results/osc_spread")
 START, END = "2025-12-10", "2026-12-11"
-BIG = 30.0
+BIG = 2.5  # x average size of the previous 20 oscillator candles
 HORIZONS = {"5min": {"30m": 6, "1h": 12, "2h": 24}, "15min": {"30m": 2, "1h": 4, "2h": 8}}
 
 
@@ -34,6 +35,7 @@ def bars(tf: str) -> pd.DataFrame:
                     .agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}))
              .dropna())
     d["osc"] = willard_osc(d)["osc"]
+    d = d.join(osc_candles(d, d["osc"]))
     tr = pd.concat([d.high - d.low, (d.high - d.close.shift()).abs(), (d.low - d.close.shift()).abs()], axis=1).max(axis=1)
     d["atr"] = tr.rolling(14).mean()
     d["day"] = d.index.date
@@ -45,8 +47,9 @@ def label(d: pd.DataFrame, tf: str) -> pd.DataFrame:
     d["dosc"] = d.osc.diff()
     d["prev_osc"] = d.osc.shift()
     d["candle"] = np.where(d.close > d.open, "green", np.where(d.close < d.open, "red", "doji"))
-    d["osc_move"] = np.where(d.dosc <= -BIG, "big drop", np.where(d.dosc >= BIG, "big jump", "normal"))
-    d["zone"] = pd.cut(d.prev_osc, [-1, 20, 80, 101], labels=["from low (<20)", "from middle", "from high (>80)"])
+    big = d.o_avg_prev.gt(0) & (d.o_rng >= BIG * d.o_avg_prev)
+    d["osc_move"] = np.where(big & (d.o_body < 0), "big drop", np.where(big & (d.o_body > 0), "big jump", "normal"))
+    d["zone"] = pd.cut(d.o_close, [-1, 20, 80, 101], labels=["into low (<20)", "middle", "into high (>80)"])
     pos = d.groupby("day").cumcount()
     n_day = d.groupby("day").close.transform("size")
     for name, h in HORIZONS[tf].items():
@@ -117,11 +120,11 @@ def main() -> None:
                 cases.append({
                     "t": t.strftime("%Y-%m-%d %H:%M"), "move": d.at[t, "osc_move"], "candle": d.at[t, "candle"],
                     "zone": str(d.at[t, "zone"]), "osc_from": round(float(d.at[t, "prev_osc"]), 1),
-                    "osc_to": round(float(d.at[t, "osc"]), 1), "ret_1h": round(float(d.at[t, "ret_1h"]), 2),
+                    "osc_to": round(float(d.at[t, "osc"]), 1), "size_x": round(float(d.at[t, "o_rng"] / d.at[t, "o_avg_prev"]), 1), "ret_1h": round(float(d.at[t, "ret_1h"]), 2),
                     "ret_2h": None if pd.isna(d.at[t, "ret_2h"]) else round(float(d.at[t, "ret_2h"]), 2),
                     "sig": int(min(i, 30)),
                     "bars": [[x.strftime("%m-%d %H:%M"), round(r.open, 2), round(r.high, 2), round(r.low, 2),
-                              round(r.close, 2), round(float(r.osc), 1)] for x, r in w.iterrows()],
+                              round(r.close, 2)] + [round(float(r[k]), 1) for k in ("o_open", "o_high", "o_low", "o_close")] for x, r in w.iterrows()],
                 })
     pd.concat(events).to_csv(OUT / "events.csv")
     (OUT / "stats.json").write_text(json.dumps(stats, indent=1))

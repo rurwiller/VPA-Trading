@@ -124,3 +124,28 @@ def willard_osc(df: pd.DataFrame, sensitivity: str = "Medium", fast=12, slow=26,
     hybrid = (st(s_macd) * w_macd + st(s_rsi) * w_rsi + st(n_vwapz) * w_vwapz) / (w_macd + w_rsi + w_vwapz)
     osc = _ehlers(_normalise(hybrid, 20), ehlers_len).clip(0, 100)
     return pd.DataFrame({"osc": osc, "roc": roc}, index=df.index)
+
+
+def osc_candles(df: pd.DataFrame, osc: pd.Series, vol_len: int = 20, body_m=(0.74, 1.0, 1.26),
+                wick_m=(1.26, 1.0, 0.74), spread_len: int = 20) -> pd.DataFrame:
+    """The oscillator candles of Willard 3.1 (plotcandle with 'Enable VPA Effect' on), as f_osc_candle computes them.
+
+    open = previous osc; the body (osc change) is scaled by relative volume (volume / SMA(volume, vol_len)):
+    x0.74 below 0.75, x1.26 above 1.25; close clamped 0-100. Wicks = |scaled body| x 1.26 / 1.0 / 0.74
+    (low / average / high volume), added to both ends and clamped 0-100.
+    rng = wick-to-wick size; avg_prev = SMA(rng, spread_len) of the previous candles (the Big Spread factor's yardstick).
+    """
+    rel = df["volume"] / df["volume"].rolling(vol_len).mean()
+    cat = np.select([rel < 0.75, rel > 1.25], [0, 2], 1)
+    bm, wm = np.array(body_m)[cat], np.array(wick_m)[cat]
+    o = osc.shift().fillna(osc)
+    d = (osc - o) * bm
+    c = (o + d).clip(0, 100)
+    wick = d.abs() * wm
+    h = (np.maximum(o, c) + wick).clip(upper=100)
+    lo = (np.minimum(o, c) - wick).clip(lower=0)
+    out = pd.DataFrame({"o_open": o, "o_high": h, "o_low": lo, "o_close": c}, index=df.index)
+    out["o_rng"] = h - lo
+    out["o_body"] = c - o
+    out["o_avg_prev"] = out.o_rng.rolling(spread_len).mean().shift()
+    return out
