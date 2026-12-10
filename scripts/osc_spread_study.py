@@ -3,10 +3,10 @@
 A big spread = an oscillator candle whose wick-to-wick size is >= 2.5x the average of the previous 20
 (the indicator's own Big Spread factor). It either agrees with the price candle (red osc candle + red
 price candle) or disagrees with it (red osc candle + green price candle). For each case this
-measures what TSLA did over the next 30 min, 1 hour and 2 hours, against the same kind of price candle
+measures, on 3/5/9/15/30/60-minute candles, what TSLA did over the next 30 min, 1 hour and 2 hours, against the same kind of price candle
 without a big oscillator move (so the numbers show what the oscillator adds, not just the candle).
 
-  python scripts/osc_spread_study.py   -> results/osc_spread/{events.csv, stats.json, cases.json}
+  python scripts/osc_spread_study.py   -> results/osc_spread/{events.csv, stats.json, cases_<min>.json}
 """
 from __future__ import annotations
 
@@ -20,16 +20,18 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from vpa_trading.willard_osc import osc_candles, willard_osc  # noqa: E402
 
-SRC = Path("data/alpaca/TSLA-5m-rth.csv.gz")
+SRC = Path("data/alpaca/TSLA-1m-rth.csv.gz")  # regular session 1m, 2025-10-01 on (warm-up before START)
 OUT = Path("results/osc_spread")
 START, END = "2025-12-10", "2026-12-11"
 BIG = 2.5  # x average size of the previous 20 oscillator candles
-HORIZONS = {"5min": {"30m": 6, "1h": 12, "2h": 24}, "15min": {"30m": 2, "1h": 4, "2h": 8}}
+TFS = [3, 5, 9, 15, 30, 60]  # minutes; bars start at 9:30 each session, like TradingView
+# bars ahead for each horizon, rounded (9m: 3 / 7 / 13 bars); a 30-minute horizon is skipped on 1h candles
+HORIZONS = {f"{m}min": {k: round(v / m) for k, v in {"30m": 30, "1h": 60, "2h": 120}.items() if v >= m} for m in TFS}
 
 
 def bars(tf: str) -> pd.DataFrame:
     d = pd.read_csv(SRC, index_col=0, parse_dates=True)
-    if tf != "5min":
+    if tf != "1min":
         d = (d.groupby(d.index.date, group_keys=False)
              .apply(lambda g: g.resample(tf, origin="start_day", offset="30min")
                     .agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}))
@@ -69,6 +71,8 @@ def summarise(g: pd.DataFrame, base: pd.DataFrame, sign: int) -> dict:
     """sign=-1: the pattern 'says down', so a hit is a lower price."""
     out = {"n": int(len(g))}
     for k in ["30m", "1h", "2h"]:
+        if f"ret_{k}" not in g:
+            continue
         x, b = g[f"ret_{k}"].dropna(), base[f"ret_{k}"].dropna()
         out[f"avg_{k}"] = round(float(x.mean()), 3) if len(x) else None
         out[f"hit_{k}"] = round(float((np.sign(x) == sign).mean() * 100), 1) if len(x) else None
@@ -85,7 +89,7 @@ def summarise(g: pd.DataFrame, base: pd.DataFrame, sign: int) -> dict:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     stats, cases, events = {}, [], []
-    for tf in ["5min", "15min"]:
+    for tf in HORIZONS:
         d = label(bars(tf), tf)
         normal = d[d.osc_move == "normal"]
         st = {}
@@ -105,8 +109,9 @@ def main() -> None:
         stats[tf] = st
         ev = d[d.osc_move != "normal"].assign(tf=tf)
         events.append(ev)
-        # chart cases for the trainer: 15-minute signals, the bars around them
-        if tf == "15min":
+        # chart cases for the trainer: signals on this timeframe, the bars around them
+        cases = []
+        if True:
             ev = ev.dropna(subset=["ret_1h"])
             rng = np.random.default_rng(7)
             picks = []
@@ -116,22 +121,21 @@ def main() -> None:
                 picks += list(rng.choice(g.index, size=min(len(g), 12), replace=False))
             for t in sorted(pd.Timestamp(p) for p in picks):
                 i = d.index.get_loc(t)
-                w = d.iloc[max(0, i - 30): i + 9]
+                w = d.iloc[max(0, i - 30): i + 1 + max(4, min(20, HORIZONS[tf]['2h']))]
                 cases.append({
                     "t": t.strftime("%Y-%m-%d %H:%M"), "move": d.at[t, "osc_move"], "candle": d.at[t, "candle"],
                     "zone": str(d.at[t, "zone"]), "osc_from": round(float(d.at[t, "prev_osc"]), 1),
                     "osc_to": round(float(d.at[t, "osc"]), 1), "size_x": round(float(d.at[t, "o_rng"] / d.at[t, "o_avg_prev"]), 1), "ret_1h": round(float(d.at[t, "ret_1h"]), 2),
-                    "ret_2h": None if pd.isna(d.at[t, "ret_2h"]) else round(float(d.at[t, "ret_2h"]), 2),
+                    "ret_2h": None if "ret_2h" not in d or pd.isna(d.at[t, "ret_2h"]) else round(float(d.at[t, "ret_2h"]), 2),
                     "sig": int(min(i, 30)),
                     "bars": [[x.strftime("%m-%d %H:%M"), round(r.open, 2), round(r.high, 2), round(r.low, 2),
                               round(r.close, 2)] + [round(float(r[k]), 1) for k in ("o_open", "o_high", "o_low", "o_close")] for x, r in w.iterrows()],
                 })
+        (OUT / f"cases_{tf[:-3]}.json").write_text(json.dumps(cases))
     pd.concat(events).to_csv(OUT / "events.csv")
     (OUT / "stats.json").write_text(json.dumps(stats, indent=1))
-    (OUT / "cases.json").write_text(json.dumps(cases))
-    print(json.dumps({tf: {k: {kk: v[kk] for kk in ("n", "avg_1h", "base_1h", "t_1h", "hit_1h", "base_hit_1h")}
+    print(json.dumps({tf: {k: {kk: v.get(kk) for kk in ("n", "avg_1h", "base_1h", "t_1h", "hit_1h", "base_hit_1h")}
                            for k, v in s.items() if not k.startswith("_")} for tf, s in stats.items()}, indent=1))
-    print(len(cases), "cases")
 
 
 if __name__ == "__main__":
