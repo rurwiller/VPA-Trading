@@ -45,3 +45,32 @@ Each cell is the average move over the next hour, then (how often price went the
 - **1h:** the samples are too small to read.
 
 Caveat: about half of this window falls after the research holdout start (2026-05-21). Treat it as a description, not a strategy test.
+
+## All six timeframes at one moment (`scripts/osc_mtf_study.py`)
+
+**Method**
+- Decision points: every 15-minute mark from 9:45 to 15:00, 4,787 in total.
+- Inputs: each timeframe's last *closed* candle, so higher timeframes can be up to one candle old.
+- Outcome: TSLA's move over the next hour, from 1-minute closes. Up or down means more than 0.25%; anything smaller is chop.
+
+**Baseline**
+
+| Every moment | Up | Down | Chop |
+|---|---|---|---|
+| Next hour | 29% | 32% | 39% |
+
+**Findings**
+- **More green OSC candles, slightly worse next hour.** With all 6 green (62 times), the next hour was up 18%, down 44%, average −0.12% (t −1.7). The average falls step by step from 0–1 green (about +0.02%) to 6 green.
+- **OSC above 80 on 4 or more timeframes leans down.** Over 146 moments the next hour was up 25%, down 39%, average −0.10% (t −1.8). The lean shows in both halves of the year.
+- **OSC below 20 on 4 or more timeframes leans nowhere.** Average +0.02%.
+- **High volume helps a little.** In a mixed picture where the last 15m candle had volume above 1.25× its average (463 moments), the next hour averaged +0.10% (t 2.4).
+
+**Why these numbers are weaker than they look**
+- Decision points are 15 minutes apart, so their next-hour windows overlap. The t-values overstate the evidence.
+- 26 splits were tried.
+- None of the results is a trading signal.
+
+**Known issue in the port: OSC pinned at 50**
+- The ported OSC sits at exactly 50 on 4–9% of candles, for stretches of up to 20 candles. An example is TSLA 9m on 2026-05-29 from 11:45.
+- The cause: `ta.stoch` of the VWAP z-score returns na when its 6-bar range is flat. The port's 20-bar `lowest`/`highest` then return na for 20 bars, and the normalisation falls back to 50.
+- Whether TradingView behaves the same way depends on how Pine's `ta.lowest`/`ta.highest` treat na values. This still needs to be checked against a chart.

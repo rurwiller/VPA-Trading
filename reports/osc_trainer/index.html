@@ -1,5 +1,5 @@
 <title>OSC Reading Trainer</title>
-<meta name="claude:search" content="A flashcard trainer, switchable between 3-minute and 1-hour timeframes, for reading big-spread oscillator candles on 15-minute TSLA candle charts. Each card shows a price chart over an oscillator panel; you guess whether price went up, down or sideways over the next hour, then the chart reveals what happened. Below are the backtest statistics and plain reading rules. Like a chart-reading quiz or trading flashcards.">
+<meta name="claude:search" content="A trading-chart drill that shows one TSLA moment on six timeframes at once (3m to 1h) with price, volume and oscillator candles, and asks whether to go long, short or stay out. Also a one-timeframe flashcard mode for reading big-spread oscillator candles on 15-minute TSLA candle charts. Each card shows a price chart over an oscillator panel; you guess whether price went up, down or sideways over the next hour, then the chart reveals what happened. Below are the backtest statistics and plain reading rules. Like a chart-reading quiz or trading flashcards.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -52,15 +52,83 @@ td.hl{color:var(--pink);font-weight:600}
 .tfs span{font-size:14px;color:var(--mute);margin-right:4px}
 .tfs button{min-height:40px;padding:0 14px;font-size:15px;border-width:1px;border-color:var(--rule)}
 .tfs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;align-items:baseline;margin:0 0 8px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mc{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:10px 12px 6px}
+.mc .hd{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:13.5px;color:var(--mute)}
+.mc .hd b{font:600 17px "Space Grotesk",sans-serif;color:var(--ink);margin-right:2px}
+.mc .hd .v{color:var(--ink);font-weight:600}
+.mc .fig{height:250px}
+.mdec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--mute);margin-bottom:10px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.srow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14.5px}
+.sbar{display:flex;height:22px;border-radius:3px;overflow:hidden}
+.sbar div{display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden}
+.sbar .c{background:var(--rule);color:var(--ink)}
+.srow .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .small{font-size:14px;color:var(--mute);max-width:80ch}
-@media(max-width:860px){.quiz{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:380px}}
+@media(max-width:1000px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.mdec{grid-template-columns:minmax(0,1fr);gap:8px}.quiz{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mgrid{grid-template-columns:minmax(0,1fr)}.srow{grid-template-columns:minmax(0,1fr) 4.5em}.srow .sbar{grid-column:1/-1;grid-row:2}table{font-size:13px}th,td{padding:6px 4px}.fig{height:380px}}
 </style>
 
 <section class="band"><div class="wrap">
   <h1>Reading the OSC on TSLA</h1>
-  <p class="lede">The 🕯 big-spread candles of Willard 3.1 on a year of TSLA charts (Dec 2025 to Dec 2026), on six timeframes. Pick a timeframe, drill 48 real cases from it, then compare what the stats say across all six.</p>
+  <p class="lede">Willard 3.1 oscillator candles and volume on a year of TSLA charts (Dec 2025 to Dec 2026). Read one moment on all six timeframes and decide whether to get in, or drill big-spread candles one timeframe at a time.</p>
+  <div class="tfs" id="tabs"><button id="tab-all" aria-pressed="true">All timeframes at once</button><button id="tab-one" aria-pressed="false">One timeframe</button></div>
+</div></section>
 
+<div id="all-view">
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="mhead">
+    <div class="meta" id="m-meta">Loading 60 moments…</div>
+    <div class="small" style="max-width:none">Each chart shows closed candles up to the pink line. Price and volume on top, Willard OSC candles below. Volume bars are dark when that candle traded more than 1.25× its 20-candle average, and pale below 0.75×.</div>
+  </div>
+  <div class="mgrid" id="mgrid"></div>
+  <div class="panel mdec">
+    <div>
+      <h3 id="m-q">Would you get in here?</h3>
+      <p class="small" style="margin:0">Graded on the next hour: long is right if TSLA rose more than 0.25%, short if it fell more than 0.25%, and stay out if it did neither.</p>
+      <div class="btns"><button id="m-long">Long</button><button id="m-out">Stay out</button><button id="m-short">Short</button></div>
+      <div class="score" style="margin-top:4px"><div><b id="m-n">0</b>answered</div><div><b id="m-ok">0</b>right</div><div><b id="m-pct">–</b>hit rate</div>
+        <div style="margin-left:auto;align-self:end"><button id="m-reset" style="min-height:36px;font-size:14px;padding:0 10px">Reset</button></div></div>
+    </div>
+    <div>
+      <div id="m-res" hidden>
+        <div class="verdict" id="m-verdict"></div>
+        <p class="note" id="m-actual"></p>
+        <p class="note" id="m-sit"></p>
+      </div>
+      <p class="note small" id="m-hint">Look for: where each OSC sits (below 20, above 80), which way its last candle points, and whether volume backed the move.</p>
+      <button class="next" id="m-next" style="margin-top:12px">Next moment</button>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+  <h2>When all the OSCs agree, you are usually late</h2>
+  <p class="small" style="margin:0 0 14px">Every 15-minute mark from 9:45 to 15:00 over the year (4,787 moments), grouped by how many of the six timeframes had a green (rising) last OSC candle. Each bar shows how TSLA moved over the next hour.</p>
+  <div class="key"><span><i style="background:var(--up)"></i>Up more than 0.25%</span><span><i style="background:var(--rule)"></i>Chop</span><span><i style="background:var(--dn)"></i>Down more than 0.25%</span></div>
+  <div id="m-bars"></div>
+  <h3 style="margin-top:28px">Stretched on four or more timeframes</h3>
+  <div id="m-bars2"></div>
+  <p class="small" style="margin-top:14px">Moments only 15 minutes apart share most of their next hour, so they are not independent, and the real evidence is weaker than the counts suggest. None of these splits is strong enough to trade alone. Earlier tests of the indicator's multi-timeframe entry rules (reports/willard.md) lost money after costs. About half of this window is also the period kept back for testing the system.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How to read all six at once</h2>
+  <div class="rules">
+    <div class="panel"><h3>1. All green is late, not early</h3><p>When all six OSC candles were green, TSLA rose more than 0.25% over the next hour only 18% of the time and fell 44% (62 times). The more timeframes turned up together, the worse the next hour got. Full agreement usually means the move has already happened.</p></div>
+    <div class="panel"><h3>2. Stretched high leans down, stretched low does not bounce</h3><p>With the OSC above 80 on four or more timeframes, TSLA fell over the next hour 39% of the time and rose 25% (146 times), and that held in both halves of the year. Below 20 on four or more was a coin flip. Don't buy just because everything is oversold.</p></div>
+    <div class="panel"><h3>3. Staying out is the most common right answer</h3><p>Over the year, the next hour was chop 39% of the time, up 29% and down 32%. If the six charts don't give you a clear reason, the data says sitting on your hands wins more often than either side.</p></div>
+    <div class="panel"><h3>4. Volume matters more than the OSC</h3><p>When the picture was mixed but the last 15m candle traded on high volume, TSLA averaged +0.10% over the next hour (463 times), against −0.01% on low volume. That edge is small, but no OSC reading on its own did better.</p></div>
+  </div>
+</div></section>
+</div>
+
+<div id="one-view" hidden>
+<section class="band" style="padding-top:0"><div class="wrap">
   <div class="tfs" id="tfs"><span>Timeframe</span></div>
   <div class="quiz">
     <div class="panel">
@@ -110,6 +178,7 @@ td.hl{color:var(--pink);font-weight:600}
   </div>
   <p class="small" style="margin-top:18px">The oscillator candles are ported from Willard 3.1 at its defaults (Medium sensitivity, VPA effect on). Open is the last oscillator value. The body is scaled ×0.74, ×1.0 or ×1.26 for low, average or high relative volume, and the wicks the other way. Hollow candles are up, filled are down (white and black on your chart). Source: scripts/osc_spread_study.py in the VPA-Trading repo, 6,551 fifteen-minute and 19,652 five-minute regular-session TSLA bars, 2025-12-10 to 2026-12-10.</p>
 </div></section>
+</div>
 
 <script>
 {
@@ -121,7 +190,7 @@ const lesson = (c, v) => { const agree = (c.move == "big drop") == (c.candle == 
   return (agree ? "Both candles agree. " : "The candles disagree. ") + `On ${tfName(tf)} over the year, price went the OSC's way ${way}% of the time in the next hour` +
     (way < 42 ? ", so price usually won." : way > 58 ? ", so the OSC led." : ", close to a coin flip.") + (agree ? "" : " A disagreeing OSC candle is mostly still drawing the previous push."); };
 const $ = id => document.getElementById(id);
-const fmt = (x, d=2) => x == null ? "–" : (x > 0 ? "+" : "") + x.toFixed(d) + "%";
+const fmt = (x, d=2) => x == null ? "–" : Math.abs(x) < 0.5 * 10 ** -d ? (0).toFixed(d) + "%" : (x > 0 ? "+" : "") + x.toFixed(d) + "%";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function table() {
@@ -209,5 +278,103 @@ function load(m) {
     .catch(() => { $("meta").textContent = "Could not load the " + tfName(m) + " cases."; });
 }
 load(tf);
+}
+</script>
+<script>
+{
+const MS = {"all": {"n": 4787, "avg_1h": -0.002, "up": 28.8, "dn": 32.1, "avg_2h": -0.013, "t": -0.3}, "by_n_up": {"0": {"n": 85, "avg_1h": 0.018, "up": 27.1, "dn": 31.8, "avg_2h": 0.035, "t": 0.3, "h1": -0.053, "h2": 0.081}, "1": {"n": 471, "avg_1h": 0.023, "up": 31.8, "dn": 28.7, "avg_2h": 0.034, "t": 0.8, "h1": 0.046, "h2": -0.003}, "2": {"n": 1180, "avg_1h": 0.014, "up": 29.6, "dn": 29.6, "avg_2h": -0.007, "t": 0.8, "h1": 0.004, "h2": 0.022}, "3": {"n": 1584, "avg_1h": 0.003, "up": 29.7, "dn": 32.6, "avg_2h": -0.026, "t": 0.2, "h1": -0.004, "h2": 0.009}, "4": {"n": 1065, "avg_1h": -0.024, "up": 27.2, "dn": 33.7, "avg_2h": -0.015, "t": -1.2, "h1": -0.026, "h2": -0.022}, "5": {"n": 340, "avg_1h": -0.033, "up": 25.0, "dn": 37.1, "avg_2h": -0.023, "t": -0.9, "h1": 0.016, "h2": -0.088}, "6": {"n": 62, "avg_1h": -0.117, "up": 17.7, "dn": 43.5, "avg_2h": -0.169, "t": -1.7, "h1": -0.045, "h2": -0.2}}, "by_stretch": {"4+ timeframes above 80": {"n": 146, "avg_1h": -0.103, "up": 24.7, "dn": 39.0, "avg_2h": -0.088, "t": -1.8, "h1": -0.075, "h2": -0.131}, "4+ timeframes below 20": {"n": 146, "avg_1h": 0.02, "up": 30.1, "dn": 26.0, "avg_2h": -0.077, "t": 0.4, "h1": 0.029, "h2": 0.013}, "mixed": {"n": 4495, "avg_1h": 0.0, "up": 28.9, "dn": 32.1, "avg_2h": -0.009, "t": 0.0, "h1": -0.0, "h2": 0.001}}, "by_stretch_vol": {"4+ timeframes above 80 | avg volume": {"n": 60, "avg_1h": -0.119, "up": 28.3, "dn": 40.0, "avg_2h": -0.152, "t": -1.2}, "4+ timeframes above 80 | high volume": {"n": 20, "avg_1h": 0.011, "up": 30.0, "dn": 30.0, "avg_2h": -0.04, "t": 0.1}, "4+ timeframes above 80 | low volume": {"n": 66, "avg_1h": -0.124, "up": 19.7, "dn": 40.9, "avg_2h": -0.037, "t": -1.9}, "4+ timeframes below 20 | avg volume": {"n": 50, "avg_1h": 0.007, "up": 28.0, "dn": 28.0, "avg_2h": -0.17, "t": 0.1}, "4+ timeframes below 20 | high volume": {"n": 13, "avg_1h": 0.163, "up": 46.2, "dn": 23.1, "avg_2h": -0.086, "t": 0.6}, "4+ timeframes below 20 | low volume": {"n": 83, "avg_1h": 0.005, "up": 28.9, "dn": 25.3, "avg_2h": -0.003, "t": 0.1}, "mixed | avg volume": {"n": 1431, "avg_1h": -0.02, "up": 31.1, "dn": 35.2, "avg_2h": -0.01, "t": -1.1}, "mixed | high volume": {"n": 463, "avg_1h": 0.101, "up": 36.7, "dn": 32.4, "avg_2h": 0.085, "t": 2.4}, "mixed | low volume": {"n": 2601, "avg_1h": -0.007, "up": 26.3, "dn": 30.4, "avg_2h": -0.03, "t": -0.6}}, "by_stretch_n_up": {"4+ timeframes above 80 | 5-6 OSC candles green": {"n": 48, "avg_1h": -0.013, "up": 25.0, "dn": 35.4, "avg_2h": 0.038, "t": -0.1}, "4+ timeframes above 80 | mixed colours": {"n": 96, "avg_1h": -0.154, "up": 24.0, "dn": 41.7, "avg_2h": -0.158, "t": -2.2}, "4+ timeframes below 20 | 0-1 green (5-6 red)": {"n": 51, "avg_1h": -0.063, "up": 27.5, "dn": 29.4, "avg_2h": -0.104, "t": -0.9}, "4+ timeframes below 20 | mixed colours": {"n": 95, "avg_1h": 0.064, "up": 31.6, "dn": 24.2, "avg_2h": -0.065, "t": 1.0}, "mixed | 0-1 green (5-6 red)": {"n": 503, "avg_1h": 0.03, "up": 31.4, "dn": 29.2, "avg_2h": 0.044, "t": 1.1}, "mixed | 5-6 OSC candles green": {"n": 354, "avg_1h": -0.05, "up": 23.7, "dn": 38.4, "avg_2h": -0.054, "t": -1.5}, "mixed | mixed colours": {"n": 3638, "avg_1h": 0.001, "up": 29.0, "dn": 31.9, "avg_2h": -0.012, "t": 0.1}}};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (x, d=2) => x == null ? "–" : Math.abs(x) < 0.5 * 10 ** -d ? (0).toFixed(d) + "%" : (x > 0 ? "+" : "") + x.toFixed(d) + "%";
+const TFS = [3, 5, 9, 15, 30, 60], tfName = m => m == 60 ? "1h" : m + "m";
+
+// tabs
+const tab = v => { $("all-view").hidden = v != "all"; $("one-view").hidden = v != "one";
+  $("tab-all").setAttribute("aria-pressed", v == "all"); $("tab-one").setAttribute("aria-pressed", v == "one");
+  try { localStorage.setItem("osc-tab", v); } catch(e) {}
+  window.dispatchEvent(new Event("resize")); };
+$("tab-all").onclick = () => tab("all"); $("tab-one").onclick = () => tab("one");
+try { if (localStorage.getItem("osc-tab") == "one") tab("one"); } catch(e) {}
+
+// year stats bars
+const bar = (label, v) => { const ch = Math.max(0, 100 - v.up - v.dn);
+  const seg = (w, cls, st) => `<div class="${cls}" style="width:${w}%;${st}">${w >= 9 ? Math.round(w) + "%" : ""}</div>`;
+  return `<div class="srow"><div>${label}<br><span class="small">${v.n.toLocaleString()} times</span></div><div class="sbar">${seg(v.up, "", "background:var(--up)")}${seg(ch, "c", "")}${seg(v.dn, "", "background:var(--dn)")}</div><div class="r">${fmt(v.avg_1h)}</div></div>`; };
+$("m-bars").innerHTML = [6,5,4,3,2,1,0].map(k => bar(`${k} of 6 green`, MS.by_n_up[k])).join("") + bar("<b>Every moment</b>", MS.all);
+$("m-bars2").innerHTML = bar("Above 80 on 4+", MS.by_stretch["4+ timeframes above 80"]) + bar("Below 20 on 4+", MS.by_stretch["4+ timeframes below 20"]) + bar("Neither", MS.by_stretch.mixed);
+
+// quiz
+let cases = [], order = [], idx = 0, answered = false, score = {n:0, ok:0};
+try { score = JSON.parse(localStorage.getItem("osc-mscore")) || score; } catch(e) {}
+const showScore = () => { $("m-n").textContent = score.n; $("m-ok").textContent = score.ok; $("m-pct").textContent = score.n ? Math.round(score.ok / score.n * 100) + "%" : "–"; };
+const save = () => { try { localStorage.setItem("osc-mscore", JSON.stringify(score)); } catch(e) {} };
+showScore();
+$("mgrid").innerHTML = TFS.map(m => `<div class="mc"><div class="hd" id="hd-${m}"></div><div class="fig" id="mf-${m}"></div></div>`).join("");
+
+function drawTf(m) {
+  const c = cases[order[idx]]; if (!c) return;
+  const D = c.tf[m], el = $("mf-" + m), W = el.clientWidth, H = el.clientHeight;
+  const L = 2, R = 40, T = 6, B = 18, g = 10, inner = H - T - B - 2 * g;
+  const ph = inner * 0.5, vh = inner * 0.14, oh = inner * 0.36, vy = T + ph + g, oy = vy + vh + g;
+  const all = D.bars, shown = answered ? all : all.slice(0, D.sig + 1), n = Math.max(all.length, D.sig + 2), bw = (W - L - R) / n;
+  const hi = Math.max(...all.map(b => b[2])), lo = Math.min(...all.map(b => b[3])), pad = (hi - lo) * 0.04 || 1;
+  const vmax = Math.max(...all.map(b => b[5]));
+  const y = p => T + (hi + pad - p) / (hi - lo + 2 * pad) * ph, yo = o => oy + (100 - o) / 100 * oh, x = i => L + (i + 0.5) * bw;
+  const xs = x(D.sig) + bw / 2;
+  let s = "";
+  [lo, hi].forEach(p => s += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--rule)"/><text x="${W - R + 4}" y="${y(p) + 4}">${p.toFixed(0)}</text>`);
+  [20, 80].forEach(o => s += `<line x1="${L}" x2="${W - R}" y1="${yo(o)}" y2="${yo(o)}" stroke="var(--rule)" stroke-dasharray="3 3"/><text x="${W - R + 4}" y="${yo(o) + 4}">${o}</text>`);
+  s += `<rect x="${L}" y="${oy}" width="${W - L - R}" height="${oh}" fill="none" stroke="var(--rule)"/>`;
+  shown.forEach((b, i) => { const fut = i > D.sig, col = fut ? "var(--fut)" : b[4] >= b[1] ? "var(--up)" : "var(--dn)";
+    const top = y(Math.max(b[1], b[4])), ht = Math.max(1, Math.abs(y(b[1]) - y(b[4]))), w = Math.max(1, bw * 0.7);
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${col}"/><rect x="${x(i) - w / 2}" y="${top}" width="${w}" height="${ht}" fill="${col}"/>`;
+    const vv = b[5] / vmax * vh, vcol = fut ? "var(--fut)" : "var(--ink)", op = fut ? 0.6 : b[6] > 1.25 ? 0.95 : b[6] < 0.75 ? 0.22 : 0.5;
+    s += `<rect x="${x(i) - w / 2}" y="${vy + vh - vv}" width="${w}" height="${Math.max(0.5, vv)}" fill="${vcol}" opacity="${op}"/>`;
+    const ot = yo(Math.max(b[7], b[10])), oht = Math.max(1, Math.abs(yo(b[7]) - yo(b[10]))), st = fut ? "var(--fut)" : "var(--ink)";
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${yo(b[8])}" y2="${yo(b[9])}" stroke="${st}"/><rect x="${x(i) - w / 2}" y="${ot}" width="${w}" height="${oht}" fill="${b[10] >= b[7] ? "var(--oup)" : st}" stroke="${st}" stroke-width="${w > 3 ? 1 : 0}"/>`; });
+  s += `<line x1="${xs}" x2="${xs}" y1="${T}" y2="${H - B}" stroke="var(--pink)" stroke-width="2"/>`;
+  const lab = b => esc(m >= 30 ? b[0].slice(0, 5) + " " + b[0].slice(6) : b[0].slice(6));
+  s += `<text x="${L}" y="${H - 3}">${lab(all[0])}</text><text x="${Math.min(xs, W - R - 20)}" y="${H - 3}" text-anchor="middle">${lab(all[D.sig])}</text>`;
+  el.innerHTML = `<svg>${s}</svg>`;
+}
+const drawAll = () => TFS.forEach(drawTf);
+const ro = new ResizeObserver(drawAll); ro.observe($("mgrid"));
+
+function header(m) {
+  const D = cases[order[idx]].tf[m], b = D.bars[D.sig], o = b[10], up = b[10] >= b[7];
+  const z = o < 20 ? "below 20" : o > 80 ? "above 80" : "mid";
+  const vc = D.rv > 1.25 ? "high" : D.rv < 0.75 ? "low" : "avg";
+  $("hd-" + m).innerHTML = `<b>${tfName(m)}</b><span>OSC <span class="v">${o.toFixed(0)}</span> ${z}, ${up ? "green" : "red"} candle</span><span>vol <span class="v">${D.rv.toFixed(1)}×</span> ${vc}</span>`;
+}
+function show() {
+  const c = cases[order[idx]]; answered = false; $("m-res").hidden = true; $("m-hint").hidden = false;
+  ["m-long","m-out","m-short"].forEach(id => $(id).disabled = false);
+  const d = new Date(c.t.slice(0, 10) + "T12:00:00");
+  $("m-meta").innerHTML = `<span>Moment <b>${idx + 1}</b> of ${cases.length}</span><span>TSLA <b>${c.price.toFixed(2)}</b> at <b>${esc(c.t.slice(11))}</b>, ${d.toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric", year: "numeric"})}</span>`;
+  $("m-q").textContent = `Would you get in at ${c.t.slice(11)}?`;
+  TFS.forEach(header); drawAll();
+}
+function answer(g) {
+  if (answered) return; answered = true;
+  const c = cases[order[idx]], r = c.ret_1h, truth = r > 0.25 ? "long" : r < -0.25 ? "short" : "out";
+  const ok = g == truth; score.n++; if (ok) score.ok++; save(); showScore();
+  ["m-long","m-out","m-short"].forEach(id => $(id).disabled = true);
+  $("m-verdict").textContent = ok ? "Right" : "Not this time"; $("m-verdict").className = "verdict " + (ok ? "ok" : "bad");
+  const best = truth == "long" ? "Long was the call." : truth == "short" ? "Short was the call." : "Staying out was the call.";
+  $("m-actual").innerHTML = `TSLA went <b>${fmt(r)}</b> in the next hour${c.ret_2h != null ? ` and <b>${fmt(c.ret_2h)}</b> in two` : ""}. ${best} Grey candles show what came next on each timeframe.`;
+  const turn = c.n_up >= 5 ? "5-6 OSC candles green" : c.n_up <= 1 ? "0-1 green (5-6 red)" : "mixed colours";
+  const v = MS.by_stretch_n_up[c.stretch + " | " + turn] || MS.by_n_up[c.n_up];
+  const desc = (c.stretch == "mixed" ? "" : c.stretch.replace("timeframes", "timeframes with the OSC") + ", ") + (c.n_up >= 5 ? c.n_up + " of 6 OSC candles green" : c.n_up <= 1 ? (6 - c.n_up) + " of 6 OSC candles red" : "OSC candles split " + c.n_up + " green, " + (6 - c.n_up) + " red");
+  $("m-sit").innerHTML = `This moment: ${esc(desc)}. Over the year, moments like it (${v.n.toLocaleString()} times) went up ${v.up}%, down ${v.dn}% and chopped ${Math.round(100 - v.up - v.dn)}% of the time over the next hour.`;
+  $("m-res").hidden = false; $("m-hint").hidden = true; drawAll();
+}
+$("m-long").onclick = () => answer("long"); $("m-short").onclick = () => answer("short"); $("m-out").onclick = () => answer("out");
+$("m-next").onclick = () => { idx = (idx + 1) % cases.length; show(); };
+$("m-reset").onclick = () => { score = {n:0, ok:0}; save(); showScore(); };
+fetch("mtf_cases.json").then(r => r.json()).then(d => {
+  cases = d; order = d.map((_, i) => i);
+  let seed = 777; for (let i = order.length - 1; i > 0; i--) { seed = seed * 16807 % 2147483647; const j = seed % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  show();
+}).catch(() => { $("m-meta").textContent = "Could not load the moments."; });
 }
 </script>
