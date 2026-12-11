@@ -89,9 +89,9 @@ td.hl{color:var(--pink);font-weight:600}
   <div class="panel mdec">
     <div>
       <h3 id="m-q">Would you get in here?</h3>
-      <p class="small" style="margin:0">Graded on the next hour: long is right if TSLA rose more than 0.25%, short if it fell more than 0.25%, and stay out if it did neither.</p>
+      <p class="small" style="margin:0">Scored like a trade. A long or short is held for one hour and marked by what TSLA did, before costs. Staying out costs nothing, so it is never wrong.</p>
       <div class="btns"><button id="m-long">Long</button><button id="m-out">Stay out</button><button id="m-short">Short</button></div>
-      <div class="score" style="margin-top:4px"><div><b id="m-n">0</b>answered</div><div><b id="m-ok">0</b>right</div><div><b id="m-pct">–</b>hit rate</div>
+      <div class="score" style="margin-top:4px"><div><b id="m-n">0</b>trades</div><div><b id="m-ok">–</b>won</div><div><b id="m-pct">0.00%</b>total P&amp;L</div><div><b id="m-sat">0</b>sat out</div>
         <div style="margin-left:auto;align-self:end"><button id="m-reset" style="min-height:36px;font-size:14px;padding:0 10px">Reset</button></div></div>
     </div>
     <div>
@@ -121,7 +121,7 @@ td.hl{color:var(--pink);font-weight:600}
   <div class="rules">
     <div class="panel"><h3>1. All green is late, not early</h3><p>When all six OSC candles were green, TSLA rose more than 0.25% over the next hour only 18% of the time and fell 44% (62 times). The more timeframes turned up together, the worse the next hour got. Full agreement usually means the move has already happened.</p></div>
     <div class="panel"><h3>2. Stretched high leans down, stretched low does not bounce</h3><p>With the OSC above 80 on four or more timeframes, TSLA fell over the next hour 39% of the time and rose 25% (146 times), and that held in both halves of the year. Below 20 on four or more was a coin flip. Don't buy just because everything is oversold.</p></div>
-    <div class="panel"><h3>3. Staying out is the most common right answer</h3><p>Over the year, the next hour was chop 39% of the time, up 29% and down 32%. If the six charts don't give you a clear reason, the data says sitting on your hands wins more often than either side.</p></div>
+    <div class="panel"><h3>3. Staying out is often the best trade</h3><p>Over the year, the next hour was chop 39% of the time, up 29% and down 32%. If the six charts don't give you a clear reason, the data says sitting on your hands wins more often than either side.</p></div>
     <div class="panel"><h3>4. Volume matters more than the OSC</h3><p>When the picture was mixed but the last 15m candle traded on high volume, TSLA averaged +0.10% over the next hour (463 times), against −0.01% on low volume. That edge is small, but no OSC reading on its own did better.</p></div>
   </div>
 </div></section>
@@ -304,10 +304,12 @@ $("m-bars").innerHTML = [6,5,4,3,2,1,0].map(k => bar(`${k} of 6 green`, MS.by_n_
 $("m-bars2").innerHTML = bar("Above 80 on 4+", MS.by_stretch["4+ timeframes above 80"]) + bar("Below 20 on 4+", MS.by_stretch["4+ timeframes below 20"]) + bar("Neither", MS.by_stretch.mixed);
 
 // quiz
-let cases = [], order = [], idx = 0, answered = false, score = {n:0, ok:0};
-try { score = JSON.parse(localStorage.getItem("osc-mscore")) || score; } catch(e) {}
-const showScore = () => { $("m-n").textContent = score.n; $("m-ok").textContent = score.ok; $("m-pct").textContent = score.n ? Math.round(score.ok / score.n * 100) + "%" : "–"; };
-const save = () => { try { localStorage.setItem("osc-mscore", JSON.stringify(score)); } catch(e) {} };
+const blank = () => ({n:0, win:0, pnl:0, out:0});
+let cases = [], order = [], idx = 0, answered = false, score = blank();
+try { score = JSON.parse(localStorage.getItem("osc-mpnl")) || score; } catch(e) {}
+const showScore = () => { $("m-n").textContent = score.n; $("m-ok").textContent = score.n ? Math.round(score.win / score.n * 100) + "%" : "–";
+  $("m-pct").textContent = fmt(score.pnl); $("m-pct").className = score.pnl > 0.005 ? "ok" : score.pnl < -0.005 ? "bad" : ""; $("m-sat").textContent = score.out; };
+const save = () => { try { localStorage.setItem("osc-mpnl", JSON.stringify(score)); } catch(e) {} };
 showScore();
 $("mgrid").innerHTML = TFS.map(m => `<div class="mc"><div class="hd" id="hd-${m}"></div><div class="fig" id="mf-${m}"></div></div>`).join("");
 
@@ -356,12 +358,15 @@ function show() {
 }
 function answer(g) {
   if (answered) return; answered = true;
-  const c = cases[order[idx]], r = c.ret_1h, truth = r > 0.25 ? "long" : r < -0.25 ? "short" : "out";
-  const ok = g == truth; score.n++; if (ok) score.ok++; save(); showScore();
+  const c = cases[order[idx]], r = c.ret_1h, pl = g == "long" ? r : g == "short" ? -r : 0;
+  if (g == "out") score.out++; else { score.n++; score.pnl += pl; if (pl > 0) score.win++; }
+  save(); showScore();
   ["m-long","m-out","m-short"].forEach(id => $(id).disabled = true);
-  $("m-verdict").textContent = ok ? "Right" : "Not this time"; $("m-verdict").className = "verdict " + (ok ? "ok" : "bad");
-  const best = truth == "long" ? "Long was the call." : truth == "short" ? "Short was the call." : "Staying out was the call.";
-  $("m-actual").innerHTML = `TSLA went <b>${fmt(r)}</b> in the next hour${c.ret_2h != null ? ` and <b>${fmt(c.ret_2h)}</b> in two` : ""}. ${best} Grey candles show what came next on each timeframe.`;
+  const v1 = $("m-verdict");
+  if (g == "out") { v1.textContent = "No trade"; v1.className = "verdict"; }
+  else { v1.textContent = (pl > 0 ? "Made " : pl < 0 ? "Lost " : "Flat ") + fmt(Math.abs(pl)).replace("+", ""); v1.className = "verdict " + (pl > 0 ? "ok" : pl < 0 ? "bad" : ""); }
+  const other = g == "out" ? ` A long would have ${r >= 0 ? "made" : "lost"} ${fmt(Math.abs(r)).replace("+", "")}, a short the opposite.` : "";
+  $("m-actual").innerHTML = `TSLA went <b>${fmt(r)}</b> in the next hour${c.ret_2h != null ? ` and <b>${fmt(c.ret_2h)}</b> in two` : ""}.${other} Grey candles show what came next on each timeframe.`;
   const turn = c.n_up >= 5 ? "5-6 OSC candles green" : c.n_up <= 1 ? "0-1 green (5-6 red)" : "mixed colours";
   const v = MS.by_stretch_n_up[c.stretch + " | " + turn] || MS.by_n_up[c.n_up];
   const desc = (c.stretch == "mixed" ? "" : c.stretch.replace("timeframes", "timeframes with the OSC") + ", ") + (c.n_up >= 5 ? c.n_up + " of 6 OSC candles green" : c.n_up <= 1 ? (6 - c.n_up) + " of 6 OSC candles red" : "OSC candles split " + c.n_up + " green, " + (6 - c.n_up) + " red");
@@ -370,7 +375,7 @@ function answer(g) {
 }
 $("m-long").onclick = () => answer("long"); $("m-short").onclick = () => answer("short"); $("m-out").onclick = () => answer("out");
 $("m-next").onclick = () => { idx = (idx + 1) % cases.length; show(); };
-$("m-reset").onclick = () => { score = {n:0, ok:0}; save(); showScore(); };
+$("m-reset").onclick = () => { score = blank(); save(); showScore(); };
 fetch("mtf_cases.json").then(r => r.json()).then(d => {
   cases = d; order = d.map((_, i) => i);
   let seed = 777; for (let i = order.length - 1; i > 0; i--) { seed = seed * 16807 % 2147483647; const j = seed % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
